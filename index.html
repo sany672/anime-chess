@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Chess</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #11111d;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 {
+  color: #b99aff;
+  margin-top: 25px;
+}
+#status {
+  margin: 15px;
+  font-size: 19px;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(92vw, 520px);
+  aspect-ratio: 1;
+  margin: 20px auto;
+  border: 4px solid #a78bfa;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(25px, 8vw, 52px);
+  cursor: pointer;
+  position: relative;
+}
+.light { background: #e5d6c5; }
+.dark { background: #76608d; }
+.selected { background: #e6c84f !important; }
+.target::after {
+  content: "";
+  position: absolute;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: #35bd78;
+}
+button {
+  background: #8b5cf6;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-size: 16px;
+  cursor: pointer;
+}
+button:hover { background: #7040d5; }
+#note {
+  color: #bbb;
+  margin: 20px;
+}
+</style>
+</head>
+<body>
+
+<h1>⚔️ ANIME CHESS ⚔️</h1>
+<div id="status">Ход белых</div>
+<div id="board"></div>
+<button onclick="resetGame()">Новая игра</button>
+<p id="note">Выбери фигуру, затем клетку для хода.</p>
+
+<script type="module">
+import { Chess } from "https://esm.sh/chess.js@1.4.0";
+
+const game = new Chess();
+const board = document.getElementById("board");
+
+const symbols = {
+  wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
+  bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
+};
+
+let selected = null;
+let moves = [];
+
+function draw() {
+  board.innerHTML = "";
+  const files = "abcdefgh";
+  const position = game.board();
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const square = document.createElement("div");
+      const file = files[c];
+      const rank = 8 - r;
+      const name = file + rank;
+      const piece = position[r][c];
+
+      square.className = "square " +
+        ((r + c) % 2 === 0 ? "light" : "dark");
+
+      if (selected === name) square.classList.add("selected");
+      if (moves.some(m => m.to === name)) square.classList.add("target");
+
+      if (piece) {
+        square.textContent = symbols[piece.color + piece.type];
+      }
+
+      square.onclick = () => clickSquare(name);
+      board.appendChild(square);
+    }
+  }
+
+  const turn = game.turn() === "w" ? "белых" : "чёрных";
+  let message = "Ход " + turn;
+
+  if (game.isCheckmate()) message = "♚ МАТ! Победа!";
+  else if (game.isDraw()) message = "Ничья!";
+  else if (game.isCheck()) message += " — ШАХ!";
+
+  document.getElementById("status").textContent = message;
+}
+
+function clickSquare(name) {
+  if (game.isGameOver()) return;
+
+  if (selected) {
+    const move = moves.find(m => m.to === name);
+
+    if (move) {
+      try {
+        game.move({ from: selected, to: name, promotion: "q" });
+      } catch (e) {}
+      selected = null;
+      moves = [];
+      draw();
+      return;
+    }
+  }
+
+  const piece = game.get(name);
+
+  if (piece && piece.color === game.turn()) {
+    selected = name;
+    moves = game.moves({ square: name, verbose: true });
+  } else {
+    selected = null;
+    moves = [];
+  }
+
+  draw();
+}
+
+window.resetGame = function() {
+  game.reset();
+  selected = null;
+  moves = [];
+  draw();
+};
+
+draw();
+</script>
+</body>
+</html>
